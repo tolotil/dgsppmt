@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#111111">
+
+    <title>Angry Molly AR 盲盒互动</title>
+    <meta itemprop="name" content="Angry Molly AR 盲盒互动">
+    <meta name="twitter:title" content="Angry Molly AR 盲盒互动">
+    <meta property="og:title" content="Angry Molly AR 盲盒互动">
+    <meta property="og:site_name" content="Angry Molly AR 盲盒互动">
+    <meta name="description" content="在真实摄像头场景中放置 3D 盲盒，拆盒抽取角色小卡，并进入合影和涂鸦体验。">
+    <meta itemprop="description" content="在真实摄像头场景中放置 3D 盲盒，拆盒抽取角色小卡，并进入合影和涂鸦体验。">
+    <meta property="og:description" content="在真实摄像头场景中放置 3D 盲盒，拆盒抽取角色小卡，并进入合影和涂鸦体验。">
+    <meta name="twitter:description" content="在真实摄像头场景中放置 3D 盲盒，拆盒抽取角色小卡，并进入合影和涂鸦体验。">
+
+    <script
+      src="https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1/dist/xr.js"
+      async
+      crossorigin="anonymous"
+      data-preload-chunks="slam">
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/@8thwall/xrextras@1/dist/xrextras.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@8thwall/landing-page@1/dist/landing-page.js" crossorigin="anonymous"></script>
+  </head>
+  <body>
+    <section id="entry-cover" class="entry-cover page-shell" aria-live="polite">
+      <img class="entry-logo" src="assets/ui/design/home-logo.png" alt="POP MART">
+      <img class="entry-title-image" src="assets/ui/design/home-title.png" alt="点燃你的 MOLLY 心火">
+      <img class="entry-molly" src="assets/ui/design/home-molly.webp" alt="" aria-hidden="true">
+
+      <div class="entry-actions" aria-label="体验项目">
+        <button id="entry-box-button" class="image-button entry-action entry-action--ar" type="button" aria-label="AR抽盒">
+          <img src="assets/ui/design/home-btn-ar.png" alt="">
+        </button>
+        <button id="entry-doodle-button" class="image-button entry-action entry-action--doodle" type="button" aria-label="涂鸦体验">
+          <img src="assets/ui/design/home-btn-doodle.png" alt="">
+        </button>
+        <button id="entry-buy-button" class="image-button entry-buy-link" type="button" aria-label="购买盲盒">
+          <img src="assets/ui/design/home-buy.png" alt="">
+        </button>
+      </div>
+
+      <div id="entry-confirm" class="entry-confirm is-hidden" role="dialog" aria-modal="true">
+        <div class="entry-confirm-card">
+          <button id="entry-close-button" class="entry-confirm-close" type="button" aria-label="关闭">×</button>
+          <p id="entry-confirm-text">是否进入体验？</p>
+          <div class="entry-confirm-actions">
+            <button id="entry-cancel-button" type="button">取消</button>
+            <button id="entry-confirm-button" class="primary-action" type="button">确认</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <canvas id="camerafeed"></canvas>
+
+    <main id="ar-hud" class="hud" aria-live="polite">
+      <button id="ar-back-button" class="page-back ar-back-button" type="button" aria-label="返回上一页">
+        <img src="assets/ui/design/back.png" alt="">
+      </button>
+      <img class="hud-logo" src="assets/ui/design/home-logo.png" alt="POP MART">
+      <p id="ar-hint" class="hint">缓慢移动手机扫描桌面，点击获取盲盒</p>
+
+      <section id="scan-overlay" class="scan-overlay" aria-label="扫描桌面">
+        <img class="scan-title-image" src="assets/ui/design/scan-title.png" alt="把心火盲盒放到你面前">
+        <p id="placement-hint" class="placement-hint">已获取盲盒，可拖动调整位置</p>
+        <div class="scan-stage">
+          <span class="scan-badge" id="scan-status">请对准桌面</span>
+        </div>
+        <img class="scan-steps-image" src="assets/ui/design/scan-steps-tight.png" alt="开启相机权限，缓慢移动手机，识别平面后放置">
+      </section>
+
+      <div class="placement-actions">
+        <button id="grab-button" class="ui-pill grab-button" type="button" aria-label="获取盲盒">获取盲盒</button>
+        <button id="confirm-place-button" class="ui-pill confirm-place-button" type="button" disabled>确认放置</button>
+      </div>
+
+      <button id="photo-button" class="image-button photo-button is-hidden" type="button" aria-label="开始互动">
+        <img src="assets/ui/design/pickup-start-clean.png" alt="开始互动">
+      </button>
+
+      <div id="open-actions" class="open-actions is-hidden">
+        <button id="open-box-button" class="image-button open-box-button" type="button" aria-label="点击打开">
+          <img src="assets/ui/design/open-click.png" alt="点击打开">
+        </button>
+        <button id="reset-button" class="image-button reset-button is-hidden" type="button" aria-label="重新放置">
+          <img src="assets/ui/design/open-reset.png" alt="重新放置">
+        </button>
+        <img class="open-tip-image" src="assets/ui/design/open-tip.png" alt="找到平面区域，体验更佳哦">
+      </div>
+    </main>
+
+    <section id="photo-page" class="photo-page page-shell is-hidden" aria-hidden="true">
+      <button id="photo-back-button" class="page-back photo-back-button" type="button" aria-label="返回上一页">
+        <img src="assets/ui/design/back.png" alt="">
+      </button>
+      <img class="page-logo photo-page-logo" src="assets/ui/design/home-logo.png" alt="POP MART">
+      <img id="photo-done-title" class="photo-done-title is-hidden" src="assets/ui/design/photo-title-done.png" alt="拍摄完成">
+
+      <p id="photo-hint" class="photo-hint is-hidden">拖动角色调整位置，双指缩放，点击拍照留念</p>
+      <button id="switch-camera-button" class="image-button switch-camera-button" type="button" aria-label="切换摄像头">
+        <img class="camera-switch-glyph" src="assets/ui/design/photo-switch-clean.png" alt="" aria-hidden="true" decoding="async">
+      </button>
+
+      <div id="photo-stage" class="photo-stage">
+        <video id="photo-video" class="photo-video" autoplay muted playsinline></video>
+        <img class="photo-scan-guide" src="assets/ui/design/photo-scan.png" alt="" aria-hidden="true">
+        <canvas id="photo-character" class="photo-character" width="420" height="560"></canvas>
+        <img id="photo-brand-logo" class="photo-brand-logo" src="assets/ui/design/home-logo.png" alt="POP MART" decoding="async">
+        <img id="photo-result" class="photo-result is-hidden" alt="合影结果">
+      </div>
+      <p class="photo-tip-text">调整盲盒的位置以及大小与其进行合影</p>
+      <img class="photo-adjust-tip" src="assets/ui/design/photo-adjust-tip.png" alt="调整盲盒的位置以及大小与其进行合影">
+
+      <div class="photo-bottombar">
+        <button id="capture-photo-button" class="image-button photo-shutter-button" type="button" aria-label="点击拍照">
+          <img src="assets/ui/design/photo-shutter.png" alt="点击拍照">
+        </button>
+        <button id="share-photo-button" class="image-button photo-action-button is-hidden" type="button" aria-label="保存照片">
+          <img src="assets/ui/design/btn-save-photo.png" alt="保存照片">
+        </button>
+        <button id="retake-photo-button" class="image-button photo-action-button is-hidden" type="button" aria-label="重新拍摄">
+          <img src="assets/ui/design/btn-retake.png" alt="重新拍摄">
+        </button>
+        <button id="photo-doodle-button" class="image-button photo-action-button is-hidden" type="button" aria-label="返回主页">
+          <img src="assets/ui/design/btn-home.png" alt="返回主页">
+        </button>
+        <button id="buy-button" class="image-button photo-action-button is-hidden" type="button" aria-label="购买盲盒">
+          <img src="assets/ui/design/btn-buy.png" alt="购买盲盒">
+        </button>
+      </div>
+    </section>
+
+    <section id="doodle-page" class="doodle-page page-shell is-hidden" aria-hidden="true">
+      <button id="doodle-back-button" class="page-back doodle-back-button" type="button" aria-label="返回上一页">
+        <img src="assets/ui/design/back.png" alt="">
+      </button>
+      <img class="page-logo doodle-page-logo" src="assets/ui/design/home-logo.png" alt="POP MART">
+      <img class="doodle-title-image" src="assets/ui/design/doodle-title.png" alt="设计你的专属 MOLLY">
+
+      <div id="doodle-stage" class="doodle-stage">
+        <canvas id="doodle-canvas" class="doodle-canvas" aria-label="Angry Molly 涂鸦底稿"></canvas>
+      </div>
+
+      <div id="doodle-palette" class="doodle-palette" aria-label="涂鸦颜色">
+        <button type="button" class="doodle-color" data-color="#ff4f5e" style="--paint-color: #ff4f5e" aria-label="红色"></button>
+        <button type="button" class="doodle-color" data-color="#ff9f1c" style="--paint-color: #ff9f1c" aria-label="橙色"></button>
+        <button type="button" class="doodle-color" data-color="#ffe156" style="--paint-color: #ffe156" aria-label="黄色"></button>
+        <button type="button" class="doodle-color" data-color="#2ecb70" style="--paint-color: #2ecb70" aria-label="绿色"></button>
+        <button type="button" class="doodle-color" data-color="#3cb7ff" style="--paint-color: #3cb7ff" aria-label="蓝色"></button>
+        <button type="button" class="doodle-color" data-color="#7864ff" style="--paint-color: #7864ff" aria-label="紫色"></button>
+        <button type="button" class="doodle-color" data-color="#9a5b2f" style="--paint-color: #9a5b2f" aria-label="棕色"></button>
+      </div>
+
+      <div class="doodle-confirm-bar">
+        <button id="doodle-clear-button" class="ui-pill ui-pill--light" type="button">清空设计</button>
+        <button id="doodle-confirm-button" class="ui-pill primary-action" type="button" disabled>保存设计</button>
+      </div>
+
+      <div id="doodle-name-dialog" class="doodle-name-dialog is-hidden" role="dialog" aria-modal="true">
+        <div class="doodle-name-card">
+          <button id="doodle-name-cancel" class="page-back doodle-name-back" type="button" aria-label="返回上一页">
+            <img src="assets/ui/design/back.png" alt="">
+          </button>
+          <img class="page-logo name-logo" src="assets/ui/design/home-logo.png" alt="POP MART">
+          <img class="name-title-image" src="assets/ui/design/name-title.png" alt="为你设计的 MOLLY 起一个名字吧">
+          <canvas id="doodle-name-preview" class="doodle-name-preview" width="360" height="480" aria-hidden="true"></canvas>
+          <label class="name-input-wrap" for="doodle-name-input">
+            <input id="doodle-name-input" type="text" maxlength="12" placeholder="请输入名字">
+          </label>
+          <button id="doodle-name-confirm" class="ui-pill primary-action name-confirm-button" type="button">确认</button>
+          <button id="doodle-name-back-doodle" class="image-button name-back-doodle-button" type="button" aria-label="返回继续涂鸦">
+            <img src="assets/ui/design/name-back-doodle.png" alt="返回继续涂鸦">
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section id="doodle-result-page" class="doodle-result-page page-shell is-hidden" aria-hidden="true">
+      <button id="doodle-result-back-button" class="page-back doodle-result-back-button" type="button" aria-label="返回上一页">
+        <img src="assets/ui/design/back.png" alt="">
+      </button>
+      <img class="page-logo doodle-result-logo" src="assets/ui/design/home-logo.png" alt="POP MART">
+      <div class="doodle-result">
+        <img class="doodle-card-title-image" src="assets/ui/design/doodle-card-title.png" alt="你的专属心火小卡">
+
+        <div id="doodle-meaning-list" class="doodle-meaning-list" aria-live="polite"></div>
+
+        <div id="doodle-loading" class="doodle-loading is-hidden" aria-hidden="true">
+          <span></span>
+        </div>
+
+        <div id="doodle-card-wrap" class="doodle-card-wrap is-hidden">
+          <img id="doodle-card-image" class="doodle-card-image" alt="自制 Angry Molly 幸运色小卡">
+          <canvas id="doodle-card-canvas" class="is-hidden" width="900" height="1320"></canvas>
+          <button id="doodle-share-button" class="doodle-download-button is-hidden" type="button" aria-label="下载小卡"></button>
+        </div>
+
+        <div class="doodle-result-actions">
+          <button id="doodle-edit-button" class="image-button doodle-result-button is-hidden" type="button" aria-label="重新设计">
+            <img src="assets/ui/design/doodle-redesign.png" alt="重新设计">
+          </button>
+          <button id="doodle-save-button" class="image-button doodle-result-button doodle-result-button--buy is-hidden" type="button" aria-label="购买盲盒">
+            <img src="assets/ui/design/doodle-buy-button.png" alt="购买盲盒">
+          </button>
+          <button id="doodle-to-box-button" class="image-button doodle-result-button is-hidden" type="button" aria-label="返回主页">
+            <img src="assets/ui/design/doodle-home-button.png" alt="返回主页">
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section id="purchase-page" class="purchase-page page-shell is-hidden" aria-hidden="true">
+      <button id="purchase-back-button" class="page-back purchase-back-button" type="button" aria-label="返回上一页">
+        <img src="assets/ui/design/back.png" alt="">
+      </button>
+      <img class="page-logo purchase-page-logo" src="assets/ui/design/home-logo.png" alt="POP MART">
+      <img class="purchase-page-title" src="assets/ui/design/purchase-page-title.png" alt="把心火带回家">
+      <div class="purchase-module">
+        <img class="purchase-module-image" src="assets/ui/design/purchase-page-module.png" alt="">
+        <img id="purchase-code-image" class="purchase-code-image" src="assets/ui/mini-program-code.png" alt="泡泡玛特小程序码" decoding="async">
+        <a class="purchase-official-link" href="https://www.popmart.com.cn/home" target="_blank" rel="noopener">www.popmart.com.cn</a>
+      </div>
+      <button id="purchase-home-button" class="image-button purchase-home-button" type="button" aria-label="返回首页继续AR体验">
+        <img src="assets/ui/design/purchase-back-home.png" alt="返回首页继续AR体验">
+      </button>
+    </section>
+
+    <script src="bundle.js"></script>
+  </body>
+</html>
